@@ -16,6 +16,15 @@ export function boxInertia(mass, [x, y, z]) {
     .map(value => mass * value / 12);
 }
 
+// Cylinder centered on its symmetry axis. innerRadius=0 gives a solid disk.
+export function cylinderInertia(mass, outerRadius, innerRadius, length, axis) {
+  const radiusSquared = outerRadius ** 2 + innerRadius ** 2;
+  const transverse = mass * (3 * radiusSquared + length ** 2) / 12;
+  const moments = [transverse, transverse, transverse];
+  moments[axis] = mass * radiusSquared / 2;
+  return moments;
+}
+
 // Orient acceleration into the calibration frame before integrating velocity.
 export function rotateVector([x, y, z], [qx, qy, qz, qw]) {
   const tx = 2 * (qy * z - qz * y);

@@ -1,15 +1,43 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/controls/OrbitControls.js';
 import { rk4, rankAxes, energy, angularMomentum } from './physics.js';
-import { ThrowCapture, linearAcceleration, rotationRate, boxInertia } from './throw-motion.js';
+import { ThrowCapture, linearAcceleration, rotationRate, boxInertia, cylinderInertia } from './throw-motion.js?v=2';
 
 const $ = id => document.getElementById(id);
 const status = message => { $('throwStatus').textContent = message; };
 const objects = {
-  phone: { dimensions: [0.075, 0.15, 0.009], mass: 0.18, color: 0x68e4ef },
-  book: { dimensions: [0.16, 0.24, 0.04], mass: 0.6, color: 0xe5b56b },
-  block: { dimensions: [0.12, 0.08, 0.05], mass: 0.4, color: 0xb5a4ff },
+  disk: { radius: 0.10, thickness: 0.012, mass: 0.20, color: 0x68e4ef, symmetryAxis: 2,
+    description: 'Uniform solid disk · diameter 20 cm · thickness 1.2 cm · mass 200 g. Blue Z is its symmetry axis.' },
+  tube: { radius: 0.022, innerRadius: 0.016, length: 0.28, mass: 0.15, color: 0xe5b56b, symmetryAxis: 1,
+    description: 'Uniform hollow tube · length 28 cm · outer diameter 4.4 cm · inner diameter 3.2 cm · mass 150 g. Green Y runs along the tube.' },
+  block: { dimensions: [0.12, 0.08, 0.05], mass: 0.4, color: 0xb5a4ff,
+    description: 'Uniform rectangular block · 12 × 8 × 5 cm · mass 400 g. Its three unequal principal moments allow intermediate-axis flips.' },
 };
+$('throwShapeInfo').textContent = objects[$('throwObject').value].description;
+
+function objectInertia(object) {
+  if (object.dimensions) return boxInertia(object.mass, object.dimensions);
+  return cylinderInertia(object.mass, object.radius, object.innerRadius ?? 0,
+    object.length ?? object.thickness, object.symmetryAxis);
+}
+
+function objectGeometry(object) {
+  if (object.dimensions) return new THREE.BoxGeometry(...object.dimensions);
+  if (object.innerRadius) {
+    const shape = new THREE.Shape();
+    shape.absarc(0, 0, object.radius, 0, Math.PI * 2, false);
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, object.innerRadius, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: object.length, bevelEnabled: false, curveSegments: 48 });
+    geometry.translate(0, 0, -object.length / 2);
+    geometry.rotateX(-Math.PI / 2);
+    return geometry;
+  }
+  const geometry = new THREE.CylinderGeometry(object.radius, object.radius, object.thickness, 64);
+  geometry.rotateX(Math.PI / 2);
+  return geometry;
+}
 let sensorReady = false;
 let lastSensor = null;
 let calibration = null;
@@ -207,6 +235,7 @@ $('throwPause').addEventListener('click', () => {
 });
 $('throwReplay').addEventListener('click', () => launchThrow(launch));
 $('throwObject').addEventListener('change', () => {
+  $('throwShapeInfo').textContent = objects[$('throwObject').value].description;
   if (launch) launchThrow({ ...launch, object: $('throwObject').value });
 });
 
@@ -255,10 +284,10 @@ function createSimulation() {
     finished: false,
     launch(result) {
       const object = objects[result.object];
-      inertia = boxInertia(object.mass, object.dimensions);
+      inertia = objectInertia(object);
       if (mesh) { body.remove(mesh); mesh.geometry.dispose(); }
       material.color.setHex(object.color);
-      mesh = new THREE.Mesh(new THREE.BoxGeometry(...object.dimensions), material);
+      mesh = new THREE.Mesh(objectGeometry(object), material);
       body.add(mesh);
       omega = result.omega.slice();
       velocity = new THREE.Vector3(...result.velocity);
@@ -277,6 +306,7 @@ function createSimulation() {
       const fractions = omega.map((value, i) => inertia[i] * value * value);
       const dominant = fractions.indexOf(Math.max(...fractions));
       $('throwBehavior').textContent = initialMomentum < 1e-8 ? 'Almost no spin. The object coasts while keeping nearly the same orientation.' :
+        object.symmetryAxis !== undefined ? 'This symmetric object has two equal principal moments. Its symmetry axis can wobble or precess around the fixed angular momentum. It has no distinct intermediate principal moment and does not automatically level out.' :
         fractions[dominant] / (2 * initialEnergy) < 0.9 ? 'Mixed-axis launch. The object can wobble or tumble as its body axes move around its fixed angular momentum.' :
         dominant === order[1] ? 'Near the intermediate axis. Small off-axis spin can grow into tumbling and flips.' :
         'Near a stable principal axis. Small disturbances produce wobble around a steady spin.';
@@ -291,15 +321,18 @@ function createSimulation() {
   function alignment() {
     const momentum = new THREE.Vector3(...omega.map((value, i) => value * inertia[i]));
     if (momentum.lengthSq() < 1e-16) return null;
-    const maximum = rankAxes(inertia)[2];
-    return THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(Math.abs(momentum.getComponent(maximum)) / momentum.length(), 0, 1)));
+    const object = objects[launch.object];
+    const referenceAxis = object.symmetryAxis ?? rankAxes(inertia)[2];
+    return THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(Math.abs(momentum.getComponent(referenceAxis)) / momentum.length(), 0, 1)));
   }
 
   function updateReadout() {
     const angle = alignment();
     $('throwElapsed').textContent = `${time.toFixed(1)} s · distance ${velocity.length() * time < 100 ? (velocity.length() * time).toFixed(2) : (velocity.length() * time).toFixed(0)} m`;
-    $('throwAlignment').textContent = angle === null ? 'No measurable angular momentum' : `${angle.toFixed(1)}° from the maximum-inertia axis`;
-    $('throwAlignmentChange').textContent = angle === null ? '' : `At release: ${initialAngle.toFixed(1)}°. Watch for wobble or repeated flips. Zero gravity provides no automatic leveling.`;
+    const reference = objects[launch.object].symmetryAxis !== undefined ? 'symmetry axis' : 'maximum-inertia axis';
+    $('throwAlignment').textContent = angle === null ? 'No measurable angular momentum' : `${angle.toFixed(1)}° from the ${reference}`;
+    const behavior = objects[launch.object].symmetryAxis !== undefined ? 'Watch the symmetry axis precess around the white angular-momentum arrow.' : 'Watch for wobble or repeated flips.';
+    $('throwAlignmentChange').textContent = angle === null ? '' : `At release: ${initialAngle.toFixed(1)}°. ${behavior} Zero gravity provides no automatic leveling.`;
     const energyDrift = initialEnergy > 1e-12 ? Math.abs(energy(omega, inertia) / initialEnergy - 1) : 0;
     const momentumDrift = initialMomentum > 1e-12 ? Math.abs(angularMomentum(omega, inertia) / initialMomentum - 1) : 0;
     if (Math.max(energyDrift, momentumDrift) > 0.01) {
