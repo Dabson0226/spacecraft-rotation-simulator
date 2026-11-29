@@ -8,8 +8,8 @@ const status = message => { $('throwStatus').textContent = message; };
 const objects = {
   disk: { radius: 0.10, thickness: 0.012, mass: 0.20, color: 0x68e4ef, symmetryAxis: 2,
     description: 'Uniform solid disk · diameter 20 cm · thickness 1.2 cm · mass 200 g. Blue Z is its symmetry axis.' },
-  tube: { radius: 0.022, innerRadius: 0.016, length: 0.28, mass: 0.15, color: 0xe5b56b, symmetryAxis: 1,
-    description: 'Uniform hollow tube · length 28 cm · outer diameter 4.4 cm · inner diameter 3.2 cm · mass 150 g. Green Y runs along the tube.' },
+  tube: { radius: 0.022, length: 0.28, mass: 0.15, color: 0xe5b56b, symmetryAxis: 1,
+    description: 'Uniform solid cylindrical rod · length 28 cm · diameter 4.4 cm · mass 150 g. Green Y runs along the rod.' },
   block: { dimensions: [0.12, 0.08, 0.05], mass: 0.4, color: 0xb5a4ff,
     description: 'Uniform rectangular block · 12 × 8 × 5 cm · mass 400 g. Its three unequal principal moments allow intermediate-axis flips.' },
 };
@@ -23,19 +23,8 @@ function objectInertia(object) {
 
 function objectGeometry(object) {
   if (object.dimensions) return new THREE.BoxGeometry(...object.dimensions);
-  if (object.innerRadius) {
-    const shape = new THREE.Shape();
-    shape.absarc(0, 0, object.radius, 0, Math.PI * 2, false);
-    const hole = new THREE.Path();
-    hole.absarc(0, 0, object.innerRadius, 0, Math.PI * 2, true);
-    shape.holes.push(hole);
-    const geometry = new THREE.ExtrudeGeometry(shape, { depth: object.length, bevelEnabled: false, curveSegments: 48 });
-    geometry.translate(0, 0, -object.length / 2);
-    geometry.rotateX(-Math.PI / 2);
-    return geometry;
-  }
-  const geometry = new THREE.CylinderGeometry(object.radius, object.radius, object.thickness, 64);
-  geometry.rotateX(Math.PI / 2);
+  const geometry = new THREE.CylinderGeometry(object.radius, object.radius, object.length ?? object.thickness, 64);
+  if (object.symmetryAxis === 2) geometry.rotateX(Math.PI / 2);
   return geometry;
 }
 let sensorReady = false;
