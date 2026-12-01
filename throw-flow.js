@@ -4,11 +4,16 @@ import {
   rotationRate,
 } from "./throw-motion.js?v=4";
 
+// Connect phone permissions, calibration, red countdown, green capture, and automatic replay.
+
 export function setupMotionCapture(onLaunch, onHide) {
+  // Find setup controls and the colored capture screen by id.
   const $ = (id) => document.getElementById(id);
+  // Show instructions or recoverable capture errors in the setup panel.
   const status = (message) => {
     $("throwStatus").textContent = message;
   };
+  // Track sensor access, calibration, capture phase, timers, and recent stance samples.
   let ready = false;
   let pendingPermission = false;
   let lastSensor = null;
@@ -22,6 +27,8 @@ export function setupMotionCapture(onLaunch, onHide) {
   let deadline = 0;
   let lastCountdown = null;
 
+  // Lock setup controls while busy and enable them when sensor and calibration requirements are met.
+
   function setBusy(busy) {
     $("throwObject").disabled = busy;
     $("throwEnable").disabled = busy || ready;
@@ -29,6 +36,8 @@ export function setupMotionCapture(onLaunch, onHide) {
     $("throwGesture").disabled = busy || !bias;
     $("throwDemo").disabled = busy;
   }
+
+  // Clear the active timer, discard unfinished capture data, and close the colored screen.
 
   function cancel(message) {
     clearTimeout(timer);
@@ -42,6 +51,8 @@ export function setupMotionCapture(onLaunch, onHide) {
     if (message) status(message);
   }
 
+  // Show the full-screen red or green instructions and focus the Cancel button.
+
   function showCue(color, title, instruction) {
     $("throwCue").hidden = false;
     $("throwCue").dataset.phase = color;
@@ -50,6 +61,8 @@ export function setupMotionCapture(onLaunch, onHide) {
     $("throwCancel").focus();
     document.body.classList.add("throw-capturing");
   }
+
+  // After the red countdown, require a still stance and begin two seconds of green recording.
 
   function beginCapture() {
     if (phase !== "countdown") return;
@@ -85,6 +98,8 @@ export function setupMotionCapture(onLaunch, onHide) {
     timer = setTimeout(finishCapture, 2000);
   }
 
+  // Validate the recording and launch from the fastest sample and its matching spin.
+
   function finishCapture() {
     if (phase !== "capture") return;
     const result = capture;
@@ -112,6 +127,8 @@ export function setupMotionCapture(onLaunch, onHide) {
     });
   }
 
+  // Route complete sensor samples into calibration, stance checks, or the active recording.
+
   function receiveMotion(event) {
     const acceleration = linearAcceleration(event);
     const gyro = rotationRate(event);
@@ -134,6 +151,7 @@ export function setupMotionCapture(onLaunch, onHide) {
       calibration.samples.push({ acceleration, gyro });
       if (now - calibration.start >= 1000) {
         const samples = calibration.samples;
+        // Average still samples to estimate sensor baseline offsets.
         const average = (field) =>
           [0, 1, 2].map(
             (i) =>
@@ -193,6 +211,7 @@ export function setupMotionCapture(onLaunch, onHide) {
     }
   }
 
+  // Request permission from a user click and subscribe to acceleration and gyro data.
   $("throwEnable").addEventListener("click", async () => {
     if (pendingPermission) return;
     if (!window.isSecureContext || typeof DeviceMotionEvent === "undefined") {
@@ -233,6 +252,7 @@ export function setupMotionCapture(onLaunch, onHide) {
     }
   });
 
+  // Collect a second of still readings and time out if samples stop.
   $("throwCalibrate").addEventListener("click", () => {
     cancel();
     bias = null;
@@ -246,6 +266,7 @@ export function setupMotionCapture(onLaunch, onHide) {
     );
   });
 
+  // Start the red countdown after verifying calibration and fresh sensor data.
   $("throwGesture").addEventListener("click", () => {
     if (!bias || phase !== "setup") return;
     if (lastSensor === null || performance.now() - lastSensor > 150) {
@@ -269,20 +290,24 @@ export function setupMotionCapture(onLaunch, onHide) {
     );
     timer = setTimeout(beginCapture, 3000);
   });
+  // Cancel preparation or recording without launching an object.
   $("throwCancel").addEventListener("click", () => {
     cancel("Throw cancelled. You can start again.");
     $("throwGesture").focus();
   });
+  // Escape also cancels the colored capture screen.
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && ["countdown", "capture"].includes(phase))
       cancel("Throw cancelled.");
   });
+  // Abort capture and invalidate calibration when the user switches away.
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) return;
     bias = null;
     cancel("Page paused. Recalibrate before another throw.");
     onHide();
   });
+  // Stop capture and playback when navigation hides the page.
   window.addEventListener("pagehide", () => {
     bias = null;
     cancel();

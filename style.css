@@ -1,4 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+/* Shared color palette and dark browser controls. */
 :root {
   color-scheme: dark;
   --bg: #080e1b;
@@ -8,6 +9,7 @@
   --muted: #9aabc1;
   --cyan: #68e4ef;
 }
+/* Base sizing and page appearance. */
 * {
   box-sizing: border-box;
 }
@@ -20,6 +22,7 @@ body {
   color: var(--text);
   font-family: "DM Sans", sans-serif;
 }
+/* Branding and navigation layout. */
 header {
   max-width: 1540px;
   margin: auto;
@@ -54,6 +57,7 @@ a {
   text-decoration: none;
   font-size: 13px;
 }
+/* Page width, introductory copy, and headings. */
 main {
   max-width: 1540px;
   margin: auto;
@@ -88,6 +92,7 @@ h1 em {
   color: var(--muted);
   line-height: 1.7;
 }
+/* Arrange controls, the 3D viewport, and live telemetry. */
 .workspace {
   display: grid;
   grid-template-columns: 275px minmax(320px, 1fr) 245px;
@@ -133,6 +138,7 @@ h1 em {
   color: var(--cyan);
   font-variant-numeric: tabular-nums;
 }
+/* Common form controls and labels. */
 select,
 button {
   font-family: inherit;
@@ -155,6 +161,7 @@ select {
   width: 100%;
   accent-color: var(--cyan);
 }
+/* Axis presets and playback actions. */
 .presets {
   display: grid;
   gap: 6px;
@@ -200,11 +207,13 @@ input:focus-visible {
   min-height: 570px;
   background: radial-gradient(ellipse at center, #142b48, #050b17 80%);
 }
+/* Fill the viewer with the canvas and enable camera gestures. */
 #scene {
   position: absolute;
   inset: 0;
   touch-action: none;
 }
+/* Place labels over the canvas without intercepting pointer input. */
 .viewerTop,
 .viewerBottom {
   position: absolute;
@@ -240,6 +249,7 @@ input:focus-visible {
   border-radius: 50%;
   margin-right: 6px;
 }
+/* Physics readouts and the analysis panel. */
 .stat {
   padding: 14px 0;
   border-bottom: 1px solid var(--border);
@@ -281,6 +291,7 @@ input:focus-visible {
   line-height: 1.6;
   margin-bottom: 0;
 }
+/* Physics explanation and equation panel layout. */
 .learn {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -312,12 +323,14 @@ input:focus-visible {
   white-space: normal;
   color: #9fe9f4;
 }
+/* Educational-model notes below the experiment. */
 footer {
   border-top: 1px solid var(--border);
   padding: 18px 0 40px;
   color: var(--muted);
   font-size: 11px;
 }
+/* Move telemetry below the view on medium-width screens. */
 @media (max-width: 1150px) {
   .workspace {
     grid-template-columns: 250px 1fr;
@@ -342,6 +355,7 @@ footer {
     border-bottom: 0;
   }
 }
+/* Stack the experiment vertically on phones. */
 @media (max-width: 700px) {
   header {
     padding: 18px;

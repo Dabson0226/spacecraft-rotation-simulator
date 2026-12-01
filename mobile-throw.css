@@ -1,7 +1,9 @@
+/* Links between the spacecraft simulator and phone experiment. */
 .lab-nav {
   display: flex;
   gap: 20px;
 }
+/* Phone-lab headings, explanatory text, and layout. */
 .throw-lab {
   padding: 60px 0 20px;
   scroll-margin-top: 20px;
@@ -43,6 +45,7 @@
 .throw-controls li {
   padding: 6px 0;
 }
+/* Keep setup and replay buttons large enough to tap. */
 .throw-buttons {
   display: flex;
   gap: 10px;
@@ -56,6 +59,7 @@
   opacity: 0.45;
   cursor: default;
 }
+/* Launch button appearance and interaction states. */
 #throwGesture {
   width: 100%;
   min-height: 88px;
@@ -83,6 +87,7 @@
 .throw-controls .hint {
   font-size: 14px;
 }
+/* Bounded 3D replay area with its canvas. */
 .throw-viewer {
   position: relative;
   min-height: 420px;
@@ -98,6 +103,7 @@
   inset: 0;
   touch-action: none;
 }
+/* Show source, time, and distance over the replay. */
 .throw-overlay {
   position: absolute;
   top: 16px;
@@ -120,6 +126,7 @@
   font-size: 14px;
   pointer-events: none;
 }
+/* Match labels to the red X, green Y, and blue Z lines. */
 .axis-x {
   color: #ff7777;
 }
@@ -132,6 +139,7 @@
 .throw-playback {
   margin: 14px 0;
 }
+/* Captured launch values and rotation analysis. */
 .throw-results {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -163,6 +171,7 @@
 .throw-explanation {
   max-width: none;
 }
+/* Adapt the phone lab for narrow screens. */
 @media (max-width: 800px) {
   .throw-layout {
     grid-template-columns: 1fr;
@@ -178,11 +187,13 @@
     gap: 14px;
   }
 }
+/* Respect reduced-motion preferences for scrolling. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 }
+/* Standalone preparation form. */
 .throw-setup {
   max-width: 680px;
   margin: 24px 0 36px;
@@ -202,6 +213,7 @@
   min-height: 60px;
   touch-action: manipulation;
 }
+/* Hide replay or capture elements until the controller opens them. */
 .throw-display[hidden],
 .throw-cue[hidden] {
   display: none;
@@ -209,6 +221,7 @@
 .throw-display {
   scroll-margin-top: 20px;
 }
+/* Prevent background scrolling while capturing. */
 .throw-capturing {
   overflow: hidden;
 }
@@ -216,6 +229,7 @@
 .throw-capturing > main {
   visibility: hidden;
 }
+/* Cover the screen with preparation or recording instructions. */
 .throw-cue {
   position: fixed;
   inset: 0;
@@ -226,6 +240,7 @@
   text-align: center;
   color: white;
 }
+/* Red means prepare; green means capture is active. */
 .throw-cue[data-phase="red"] {
   background: #aa1326;
 }

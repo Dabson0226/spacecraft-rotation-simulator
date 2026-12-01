@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+  <!-- Page metadata and shared stylesheets. -->
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -9,6 +10,7 @@
     <link rel="stylesheet" href="mobile-throw.css" />
   </head>
   <body>
+    <!-- Branding and links to the phone experiment and physics explanation. -->
     <header>
       <div class="brand">
         <span class="mark">✦</span>
@@ -22,6 +24,7 @@
       </nav>
     </header>
     <main>
+      <!-- Introduce the spacecraft rotation experiment. -->
       <section class="intro">
         <div class="eyebrow">INTERACTIVE SPACE SCIENCE LAB</div>
         <h1>
@@ -33,6 +36,7 @@
         </p>
       </section>
       <section class="workspace">
+        <!-- Spacecraft choice, initial spin, axis presets, and playback inputs. -->
         <aside class="panel controls">
           <h2>Mission control</h2>
           <label for="craft">Spacecraft</label
@@ -84,6 +88,7 @@
             added to reveal unstable rotation.
           </p>
         </aside>
+        <!-- The 3D canvas and overlays for status, model name, and elapsed time. -->
         <div class="viewer">
           <div class="viewerTop">
             <span class="live"><i></i> <span id="status">READY</span></span
@@ -99,6 +104,7 @@
             ><span id="time">T + 0.00 s</span>
           </div>
         </div>
+        <!-- Live physics values and axis-stability analysis. -->
         <aside class="panel telemetry">
           <h2>Live telemetry</h2>
           <div class="stat">
@@ -126,6 +132,7 @@
           </div>
         </aside>
       </section>
+      <!-- Explain torque-free rotation and show the equations used by the simulator. -->
       <section id="learn" class="learn">
         <div>
           <div class="eyebrow">THE SCIENCE</div>
@@ -161,6 +168,7 @@
           </p>
         </div>
       </section>
+      <!-- Describe the educational assumptions behind the spacecraft models. -->
       <footer>
         <p>
           Educational simulation • Simplified mass distributions, not
@@ -172,6 +180,7 @@
         </p>
       </footer>
     </main>
+    <!-- Resolve the Three.js module name used by camera controls. -->
     <script type="importmap">
       {
         "imports": {
@@ -179,6 +188,7 @@
         }
       }
     </script>
+    <!-- Start the spacecraft scene after the page elements are available. -->
     <script type="module" src="script.js"></script>
   </body>
 </html>

@@ -1,15 +1,20 @@
 // All vectors use phone axes: X right, Y toward its top, Z out of the screen.
+// Map phone gyro axes to X, Y, Z and convert degrees per second to radians per second.
 export function rotationRate(event) {
   const r = event.rotationRate;
   if (!r || ![r.beta, r.gamma, r.alpha].every(Number.isFinite)) return null;
   return [r.beta, r.gamma, r.alpha].map((value) => (value * Math.PI) / 180);
 }
 
+// Read acceleration without gravity in m/s² and reject missing components.
+
 export function linearAcceleration(event) {
   const a = event.acceleration;
   if (!a || ![a.x, a.y, a.z].every(Number.isFinite)) return null;
   return [a.x, a.y, a.z];
 }
+
+// Calculate central moments of inertia for a uniform rectangular block.
 
 export function boxInertia(mass, [x, y, z]) {
   return [y * y + z * z, x * x + z * z, x * x + y * y].map(
@@ -18,6 +23,7 @@ export function boxInertia(mass, [x, y, z]) {
 }
 
 // Cylinder centered on its symmetry axis. innerRadius=0 gives a solid disk.
+// Calculate cylinder inertias; zero inner radius gives a solid rod or disk.
 export function cylinderInertia(mass, outerRadius, innerRadius, length, axis) {
   const radiusSquared = outerRadius ** 2 + innerRadius ** 2;
   const transverse = (mass * (3 * radiusSquared + length ** 2)) / 12;
@@ -27,6 +33,7 @@ export function cylinderInertia(mass, outerRadius, innerRadius, length, axis) {
 }
 
 // Orient acceleration into the calibration frame before integrating velocity.
+// Rotate a vector into the capture starting frame to account for phone orientation changes.
 export function rotateVector([x, y, z], [qx, qy, qz, qw]) {
   const tx = 2 * (qy * z - qz * y);
   const ty = 2 * (qz * x - qx * z);
@@ -37,6 +44,8 @@ export function rotateVector([x, y, z], [qx, qy, qz, qw]) {
     z + qw * tz + qx * ty - qy * tx,
   ];
 }
+
+// Update orientation by one time step and normalize it to limit numerical drift.
 
 export function advanceQuaternion(q, omega, dt) {
   const magnitude = Math.hypot(...omega);
@@ -55,7 +64,9 @@ export function advanceQuaternion(q, omega, dt) {
   return next.map((value) => value / norm);
 }
 
+// Store a gesture starting at rest and preserve its fastest estimated state.
 export class ThrowCapture {
+  // Initialize sensor offsets, orientation, velocity, and previous-sample history.
   constructor(accelerationBias, gyroBias) {
     this.accelerationBias = accelerationBias;
     this.gyroBias = gyroBias;
@@ -69,6 +80,7 @@ export class ThrowCapture {
     this.peak = null;
   }
 
+  // Process a timestamped sensor sample and update the peak-speed snapshot.
   add(event, time) {
     const acceleration = linearAcceleration(event);
     const rate = rotationRate(event);
@@ -78,6 +90,7 @@ export class ThrowCapture {
     const dt = this.time === null ? 0 : (time - this.time) / 1000;
     if (dt < 0 || dt > 0.15)
       throw new Error("Sensor data paused. Keep this page open and try again.");
+    // Use midpoint orientation and trapezoidal integration to estimate velocity.
     const averageOmega = omega.map(
       (value, i) => (value + (this.previousOmega?.[i] ?? value)) / 2,
     );
@@ -105,6 +118,7 @@ export class ThrowCapture {
         "The sensor estimate exceeded the supported range. Recalibrate and use a gentler gesture.",
       );
     }
+    // Copy speed, spin, orientation, and time together before later samples arrive.
     const speed = Math.hypot(...this.velocity);
     if (this.peak === null || speed > this.peak.speed) {
       this.peak = {

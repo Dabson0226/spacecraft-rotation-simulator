@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+  <!-- Page metadata and styles for setup, replay, and the red/green capture screen. -->
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -9,6 +10,7 @@
     <link rel="stylesheet" href="mobile-throw.css?v=4" />
   </head>
   <body>
+    <!-- Branding and navigation back to the spacecraft simulator. -->
     <header>
       <div class="brand">
         <div><strong>ORBITAL LAB</strong><small>PHONE MOTION LAB</small></div>
@@ -24,6 +26,7 @@
           stance during the red countdown, then make a gentle throwing motion
           when the screen turns green. Keep hold of your phone throughout.
         </p>
+        <!-- Select a shape, allow sensor access, calibrate, and start a throw. -->
         <div class="panel throw-setup">
           <h2>Prepare your throw</h2>
           <label for="throwObject">Object</label>
@@ -54,6 +57,7 @@
           </p>
           <button id="throwDemo">Try an example throw</button>
         </div>
+        <!-- Reveal the replay canvas, playback controls, and captured results after recording. -->
         <section
           id="throwDisplay"
           class="throw-display"
@@ -115,6 +119,7 @@
         </p>
       </section>
     </main>
+    <!-- Full-screen instructions switch from red preparation to green recording. -->
     <div
       id="throwCue"
       class="throw-cue"
@@ -132,6 +137,7 @@
         <button id="throwCancel">Cancel throw</button>
       </div>
     </div>
+    <!-- Map the Three.js import to the version used by the replay renderer. -->
     <script type="importmap">
       {
         "imports": {
@@ -139,6 +145,7 @@
         }
       }
     </script>
+    <!-- Connect the capture flow and replay controls on this dedicated page. -->
     <script type="module" src="mobile-throw.js?v=4"></script>
   </body>
 </html>

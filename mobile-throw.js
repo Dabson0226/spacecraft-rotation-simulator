@@ -1,13 +1,17 @@
+// Load rendering, shape inertia, shared physics, and the capture controller.
 import * as THREE from "three";
 import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/controls/OrbitControls.js";
 import { rk4, rankAxes, energy, angularMomentum } from "./physics.js";
 import { boxInertia, cylinderInertia } from "./throw-motion.js?v=4";
 import { setupMotionCapture } from "./throw-flow.js?v=4";
 
+// Find a page element by id.
 const $ = (id) => document.getElementById(id);
+// Write progress or errors into the live status region.
 const status = (message) => {
   $("throwStatus").textContent = message;
 };
+// Define shapes using dimensions in meters and masses in kilograms.
 const objects = {
   disk: {
     radius: 0.1,
@@ -37,6 +41,8 @@ const objects = {
 };
 $("throwShapeInfo").textContent = objects[$("throwObject").value].description;
 
+// Choose the inertia formula that matches the selected block, solid rod, or disk.
+
 function objectInertia(object) {
   if (object.dimensions) return boxInertia(object.mass, object.dimensions);
   return cylinderInertia(
@@ -47,6 +53,8 @@ function objectInertia(object) {
     object.symmetryAxis,
   );
 }
+
+// Build the selected 3D shape with axes aligned to its inertia model.
 
 function objectGeometry(object) {
   if (object.dimensions) return new THREE.BoxGeometry(...object.dimensions);
@@ -59,12 +67,16 @@ function objectGeometry(object) {
   if (object.symmetryAxis === 2) geometry.rotateX(Math.PI / 2);
   return geometry;
 }
+// Keep the renderer and latest launch available for replay and shape comparisons.
 let simulation;
 let launch = null;
+// Pause the replay when capture starts or the page becomes hidden.
 const flow = setupMotionCapture(launchThrow, () => {
   if (simulation) simulation.running = false;
   $("throwPause").textContent = "Resume replay";
 });
+
+// Load the launch data, display speed and spin, and scroll to the running replay.
 
 function launchThrow(result) {
   try {
@@ -107,6 +119,7 @@ function launchThrow(result) {
   $("throwReplayHeading").focus({ preventScroll: true });
 }
 
+// Try a known launch without granting phone sensor access.
 $("throwDemo").addEventListener("click", () => {
   flow.cancel();
   launchThrow({
@@ -116,6 +129,7 @@ $("throwDemo").addEventListener("click", () => {
     measured: false,
   });
 });
+// Pause, resume, or restart a replay that reached its time limit.
 $("throwPause").addEventListener("click", () => {
   if (simulation.finished) {
     launchThrow(launch);
@@ -126,14 +140,19 @@ $("throwPause").addEventListener("click", () => {
     ? "Pause replay"
     : "Resume replay";
 });
+// Replay the saved launch from its starting position and orientation.
 $("throwReplay").addEventListener("click", () => launchThrow(launch));
+// Reuse the launch with another shape to compare rotational behavior.
 $("throwObject").addEventListener("change", () => {
   $("throwShapeInfo").textContent = objects[$("throwObject").value].description;
   if (launch) launchThrow({ ...launch, object: $("throwObject").value });
 });
 
+// Set up the phone-throw scene, camera, lights, axes, trajectory, and replay controls.
+
 function createSimulation() {
   const host = $("throwScene");
+  // Create the WebGL canvas only when the first replay is requested.
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   host.appendChild(renderer.domElement);
@@ -148,6 +167,7 @@ function createSimulation() {
   controls.enableDamping = true;
   controls.minDistance = 0.2;
   controls.maxDistance = 5;
+  // Attach colored body axes and keep the white momentum arrow in the world frame.
   const body = new THREE.Group();
   const axes = new THREE.AxesHelper(0.24);
   axes.setColors(0xff5151, 0x4bec80, 0x549cff);
@@ -189,9 +209,11 @@ function createSimulation() {
   let accumulator = 0;
   let previous = performance.now();
   let lastReadout = 0;
+  // Expose playback state and the launch method to the page controls.
   const api = {
     running: false,
     finished: false,
+    // Rebuild the chosen object and reset motion, trajectory, and conservation checks.
     launch(result) {
       const object = objects[result.object];
       inertia = objectInertia(object);
@@ -239,6 +261,8 @@ function createSimulation() {
     },
   };
 
+  // Measure the acute angle between angular momentum and the reference body axis.
+
   function alignment() {
     const momentum = new THREE.Vector3(
       ...omega.map((value, i) => value * inertia[i]),
@@ -256,6 +280,8 @@ function createSimulation() {
       ),
     );
   }
+
+  // Refresh replay distance and alignment; pause if conservation error exceeds one percent.
 
   function updateReadout() {
     const angle = alignment();
@@ -293,6 +319,8 @@ function createSimulation() {
       );
     }
   }
+
+  // Integrate spin, move the object, follow it with the camera, and render the replay.
 
   function frame(now) {
     requestAnimationFrame(frame);

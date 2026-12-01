@@ -1,7 +1,10 @@
+// Load Three.js, camera controls, and the shared rotation equations.
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js";
 import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/controls/OrbitControls.js";
 import { rk4, energy, angularMomentum, rankAxes } from "./physics.js";
+// Find a page element by its HTML id.
 const $ = (id) => document.getElementById(id);
+// Store simplified spacecraft masses and principal moments of inertia.
 const defs = {
   hubble: {
     name: "HUBBLE SPACE TELESCOPE",
@@ -27,6 +30,7 @@ const defs = {
     size: 9,
   },
 };
+// Set up the 3D view, camera movement, and lighting.
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 1000);
 camera.position.set(12, 9, 17);
@@ -45,6 +49,7 @@ scene.add(light);
 const rim = new THREE.DirectionalLight(0x4baaff, 1.5);
 rim.position.set(-8, -3, -6);
 scene.add(rim);
+// Scatter points around the scene to create the star background.
 const stars = new THREE.BufferGeometry(),
   positions = [];
 for (let i = 0; i < 1200; i++) {
@@ -68,6 +73,7 @@ scene.add(
     }),
   ),
 );
+// Reuse materials for spacecraft metal, insulation, solar panels, and dark parts.
 const mats = {
   white: new THREE.MeshStandardMaterial({
     color: 0xdbe7f0,
@@ -103,12 +109,14 @@ const mats = {
 };
 let body = new THREE.Group();
 scene.add(body);
+// Create a rectangular spacecraft part and attach it at the requested position.
 function box(parent, w, h, d, x, y, z, mat) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y, z);
   parent.add(m);
   return m;
 }
+// Create a cylindrical part, position it, and optionally tilt it around X.
 function cylinder(parent, r1, r2, h, x, y, z, mat, rotX = 0) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 32), mat);
   m.position.set(x, y, z);
@@ -116,11 +124,13 @@ function cylinder(parent, r1, r2, h, x, y, z, mat, rotX = 0) {
   parent.add(m);
   return m;
 }
+// Add a spherical part at the requested position on the spacecraft.
 function sphere(parent, r, x, y, z, mat) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat);
   m.position.set(x, y, z);
   parent.add(m);
 }
+// Build solar panels with metal grid lines and a supporting crossbar.
 function panels(parent, positions, width, height) {
   positions.forEach(([x, y, z]) => {
     box(parent, width, height, 0.07, x, y, z, mats.solar);
@@ -151,6 +161,8 @@ for (const [direction, color] of axisDirections) {
   }
   bodyAxes.add(arrow);
 }
+
+// Replace the current model with the selected spacecraft and refresh its inertia values.
 
 function makeCraft(key) {
   body.remove(bodyAxes);
@@ -222,6 +234,7 @@ function makeCraft(key) {
   $("iy").textContent = d.I[1].toLocaleString();
   $("iz").textContent = d.I[2].toLocaleString();
 }
+// Track the spacecraft choice, spin, elapsed time, and playback state.
 let key = "hubble",
   w = [0.1, 0.02, 0.01],
   elapsed = 0,
@@ -229,16 +242,19 @@ let key = "hubble",
   previous = performance.now(),
   accumulator = 0;
 const fixedDt = 1 / 240;
+// Read the three initial spin components in radians per second and update the readouts.
 function readSliders() {
   w = ["wx", "wy", "wz"].map((id) => Number($(id).value));
   updateTelemetry();
 }
+// Put preset spin values into the sliders and read them into the simulation.
 function setSliders(values) {
   ["wx", "wy", "wz"].forEach((id, i) => {
     $(id).value = values[i].toFixed(2);
   });
   readSliders();
 }
+// Display rotational energy, angular momentum, spin speed, elapsed time, and axis stability.
 function updateTelemetry() {
   ["wx", "wy", "wz"].forEach((id, i) => {
     $(id + "Out").textContent = Number($(id).value).toFixed(2);
@@ -267,11 +283,13 @@ function updateTelemetry() {
   $("analysis").textContent =
     `Initial/body-axis dominance: ${labels[dominant]}. ${state} In ideal torque-free motion, no automatic settling occurs.`;
 }
+// Pause the simulation and update its button and status label.
 function stop() {
   running = false;
   $("toggle").textContent = "▶ Start simulation";
   $("status").textContent = "PAUSED";
 }
+// Return the spacecraft to its starting orientation and reset the clock.
 function reset() {
   stop();
   elapsed = 0;
@@ -280,16 +298,19 @@ function reset() {
   readSliders();
   $("status").textContent = "READY";
 }
+// Changing spacecraft rebuilds the model and resets the experiment.
 $("craft").addEventListener("change", (e) => {
   key = e.target.value;
   reset();
 });
+// Editing a spin slider pauses playback and updates its initial value.
 ["wx", "wy", "wz"].forEach((id) =>
   $(id).addEventListener("input", () => {
     if (running) stop();
     readSliders();
   }),
 );
+// Toggle between running and paused when the playback button is clicked.
 $("toggle").addEventListener("click", () => {
   running = !running;
   $("toggle").textContent = running
@@ -297,7 +318,9 @@ $("toggle").addEventListener("click", () => {
     : "▶ Resume simulation";
   $("status").textContent = running ? "SIMULATING" : "PAUSED";
 });
+// Connect the Reset button to the reset function.
 $("reset").addEventListener("click", reset);
+// Preset buttons select the minimum, intermediate, or maximum inertia axis.
 document.querySelectorAll("[data-preset]").forEach((btn) =>
   btn.addEventListener("click", () => {
     const order = rankAxes(defs[key].I),
@@ -308,6 +331,7 @@ document.querySelectorAll("[data-preset]").forEach((btn) =>
     reset();
   }),
 );
+// Advance torque-free rotation in fixed steps, resize the view, and draw each frame.
 function animate(now) {
   requestAnimationFrame(animate);
   const delta = Math.min((now - previous) / 1000, 0.05);
@@ -349,6 +373,7 @@ function animate(now) {
   }
   renderer.render(scene, camera);
 }
+// Build the first model and start the animation loop on page load.
 makeCraft(key);
 updateTelemetry();
 requestAnimationFrame(animate);
