@@ -2,7 +2,7 @@
 export function rotationRate(event) {
   const r = event.rotationRate;
   if (!r || ![r.beta, r.gamma, r.alpha].every(Number.isFinite)) return null;
-  return [r.beta, r.gamma, r.alpha].map(value => value * Math.PI / 180);
+  return [r.beta, r.gamma, r.alpha].map((value) => (value * Math.PI) / 180);
 }
 
 export function linearAcceleration(event) {
@@ -12,16 +12,17 @@ export function linearAcceleration(event) {
 }
 
 export function boxInertia(mass, [x, y, z]) {
-  return [y * y + z * z, x * x + z * z, x * x + y * y]
-    .map(value => mass * value / 12);
+  return [y * y + z * z, x * x + z * z, x * x + y * y].map(
+    (value) => (mass * value) / 12,
+  );
 }
 
 // Cylinder centered on its symmetry axis. innerRadius=0 gives a solid disk.
 export function cylinderInertia(mass, outerRadius, innerRadius, length, axis) {
   const radiusSquared = outerRadius ** 2 + innerRadius ** 2;
-  const transverse = mass * (3 * radiusSquared + length ** 2) / 12;
+  const transverse = (mass * (3 * radiusSquared + length ** 2)) / 12;
   const moments = [transverse, transverse, transverse];
-  moments[axis] = mass * radiusSquared / 2;
+  moments[axis] = (mass * radiusSquared) / 2;
   return moments;
 }
 
@@ -30,24 +31,28 @@ export function rotateVector([x, y, z], [qx, qy, qz, qw]) {
   const tx = 2 * (qy * z - qz * y);
   const ty = 2 * (qz * x - qx * z);
   const tz = 2 * (qx * y - qy * x);
-  return [x + qw * tx + qy * tz - qz * ty,
+  return [
+    x + qw * tx + qy * tz - qz * ty,
     y + qw * ty + qz * tx - qx * tz,
-    z + qw * tz + qx * ty - qy * tx];
+    z + qw * tz + qx * ty - qy * tx,
+  ];
 }
 
 export function advanceQuaternion(q, omega, dt) {
   const magnitude = Math.hypot(...omega);
   if (!magnitude) return q.slice();
-  const scale = Math.sin(magnitude * dt / 2) / magnitude;
+  const scale = Math.sin((magnitude * dt) / 2) / magnitude;
   const [x, y, z, w] = q;
-  const [a, b, c] = omega.map(value => value * scale);
-  const d = Math.cos(magnitude * dt / 2);
-  const next = [w * a + x * d + y * c - z * b,
+  const [a, b, c] = omega.map((value) => value * scale);
+  const d = Math.cos((magnitude * dt) / 2);
+  const next = [
+    w * a + x * d + y * c - z * b,
     w * b - x * c + y * d + z * a,
     w * c + x * b - y * a + z * d,
-    w * d - x * a - y * b - z * c];
+    w * d - x * a - y * b - z * c,
+  ];
   const norm = Math.hypot(...next);
-  return next.map(value => value / norm);
+  return next.map((value) => value / norm);
 }
 
 export class ThrowCapture {
@@ -67,15 +72,28 @@ export class ThrowCapture {
   add(event, time) {
     const acceleration = linearAcceleration(event);
     const rate = rotationRate(event);
-    if (!acceleration || !rate) throw new Error('Linear acceleration and gyroscope data are required.');
+    if (!acceleration || !rate)
+      throw new Error("Linear acceleration and gyroscope data are required.");
     const omega = rate.map((value, i) => value - this.gyroBias[i]);
     const dt = this.time === null ? 0 : (time - this.time) / 1000;
-    if (dt < 0 || dt > 0.15) throw new Error('Sensor data paused. Keep this page open and try again.');
-    const averageOmega = omega.map((value, i) => (value + (this.previousOmega?.[i] ?? value)) / 2);
+    if (dt < 0 || dt > 0.15)
+      throw new Error("Sensor data paused. Keep this page open and try again.");
+    const averageOmega = omega.map(
+      (value, i) => (value + (this.previousOmega?.[i] ?? value)) / 2,
+    );
     const midpoint = advanceQuaternion(this.quaternion, averageOmega, dt / 2);
-    const worldAcceleration = rotateVector(acceleration.map((value, i) => value - this.accelerationBias[i]), midpoint);
-    this.velocity = this.velocity.map((value, i) => value + dt *
-      (worldAcceleration[i] + (this.previousAcceleration?.[i] ?? worldAcceleration[i])) / 2);
+    const worldAcceleration = rotateVector(
+      acceleration.map((value, i) => value - this.accelerationBias[i]),
+      midpoint,
+    );
+    this.velocity = this.velocity.map(
+      (value, i) =>
+        value +
+        (dt *
+          (worldAcceleration[i] +
+            (this.previousAcceleration?.[i] ?? worldAcceleration[i]))) /
+          2,
+    );
     this.quaternion = advanceQuaternion(this.quaternion, averageOmega, dt);
     this.omega = omega;
     this.previousAcceleration = worldAcceleration;
@@ -83,12 +101,19 @@ export class ThrowCapture {
     this.time = time;
     this.samples++;
     if (Math.hypot(...this.velocity) > 40 || Math.hypot(...omega) > 35) {
-      throw new Error('The sensor estimate exceeded the supported range. Recalibrate and use a gentler gesture.');
+      throw new Error(
+        "The sensor estimate exceeded the supported range. Recalibrate and use a gentler gesture.",
+      );
     }
     const speed = Math.hypot(...this.velocity);
     if (this.peak === null || speed > this.peak.speed) {
-      this.peak = { speed, velocity: this.velocity.slice(), omega: this.omega.slice(),
-        quaternion: this.quaternion.slice(), time };
+      this.peak = {
+        speed,
+        velocity: this.velocity.slice(),
+        omega: this.omega.slice(),
+        quaternion: this.quaternion.slice(),
+        time,
+      };
     }
   }
 }

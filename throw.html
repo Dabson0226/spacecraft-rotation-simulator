@@ -1,74 +1,144 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#080f20">
-  <title>Phone Throw | Orbital Lab</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="mobile-throw.css?v=4">
-</head>
-<body>
-  <header>
-    <div class="brand"><div><strong>ORBITAL LAB</strong><small>PHONE MOTION LAB</small></div></div>
-    <a href="index.html">Spacecraft simulator</a>
-  </header>
-  <main>
-    <section class="throw-lab" aria-labelledby="throwHeading">
-      <div class="eyebrow">PHONE MOTION LAB</div>
-      <h1 id="throwHeading">Your throw. Zero gravity.</h1>
-      <p class="throw-intro">Choose an object and calibrate your phone. Tap Start throw, take your stance during the red countdown, then make a gentle throwing motion when the screen turns green. Keep hold of your phone throughout.</p>
-      <div class="panel throw-setup">
-        <h2>Prepare your throw</h2>
-        <label for="throwObject">Object</label>
-        <select id="throwObject">
-          <option value="disk">Disk · 200 g</option>
-          <option value="tube">Solid cylindrical rod · 150 g</option>
-          <option value="block">Rectangular block · 400 g</option>
-        </select>
-        <p id="throwShapeInfo" class="hint"></p>
-        <div class="throw-buttons">
-          <button id="throwEnable" class="primary">Enable phone motion</button>
-          <button id="throwCalibrate" disabled>Calibrate</button>
-        </div>
-        <p id="throwStatus" role="status" aria-live="polite">Enable phone motion and allow the prompt. Keep your phone still while calibrating.</p>
-        <button id="throwGesture" class="primary" disabled>Start throw</button>
-        <p id="throwLive"></p>
-        <p class="hint">Red gives you 3 seconds to prepare. Hold your stance still at the end. Green records for 2 seconds, then opens your replay automatically.</p>
-        <button id="throwDemo">Try an example throw</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#080f20" />
+    <title>Phone Throw | Orbital Lab</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="mobile-throw.css?v=4" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div><strong>ORBITAL LAB</strong><small>PHONE MOTION LAB</small></div>
       </div>
-      <section id="throwDisplay" class="throw-display" hidden aria-labelledby="throwReplayHeading">
-        <h2 id="throwReplayHeading" tabindex="-1">Your zero-gravity replay</h2>
-        <div class="throw-viewer">
-          <div id="throwScene" role="img" aria-label="Three-dimensional replay of the thrown object and its rotating body axes"></div>
-          <div class="throw-overlay"><span id="throwSource">Awaiting a throw</span><span id="throwElapsed">0.0 s · distance 0.00 m</span></div>
-          <div class="throw-legend"><span class="axis-x">X · right</span><span class="axis-y">Y · phone top</span><span class="axis-z">Z · out of screen</span><span>White · angular momentum</span></div>
+      <a href="index.html">Spacecraft simulator</a>
+    </header>
+    <main>
+      <section class="throw-lab" aria-labelledby="throwHeading">
+        <div class="eyebrow">PHONE MOTION LAB</div>
+        <h1 id="throwHeading">Your throw. Zero gravity.</h1>
+        <p class="throw-intro">
+          Choose an object and calibrate your phone. Tap Start throw, take your
+          stance during the red countdown, then make a gentle throwing motion
+          when the screen turns green. Keep hold of your phone throughout.
+        </p>
+        <div class="panel throw-setup">
+          <h2>Prepare your throw</h2>
+          <label for="throwObject">Object</label>
+          <select id="throwObject">
+            <option value="disk">Disk · 200 g</option>
+            <option value="tube">Solid cylindrical rod · 150 g</option>
+            <option value="block">Rectangular block · 400 g</option>
+          </select>
+          <p id="throwShapeInfo" class="hint"></p>
+          <div class="throw-buttons">
+            <button id="throwEnable" class="primary">
+              Enable phone motion
+            </button>
+            <button id="throwCalibrate" disabled>Calibrate</button>
+          </div>
+          <p id="throwStatus" role="status" aria-live="polite">
+            Enable phone motion and allow the prompt. Keep your phone still
+            while calibrating.
+          </p>
+          <button id="throwGesture" class="primary" disabled>
+            Start throw
+          </button>
+          <p id="throwLive"></p>
+          <p class="hint">
+            Red gives you 3 seconds to prepare. Hold your stance still at the
+            end. Green records for 2 seconds, then opens your replay
+            automatically.
+          </p>
+          <button id="throwDemo">Try an example throw</button>
         </div>
-        <div class="throw-buttons throw-playback"><button id="throwPause" disabled>Pause replay</button><button id="throwReplay" disabled>Replay throw</button></div>
-        <div id="throwResults" class="panel throw-results" hidden>
-          <div><small>Estimated peak launch speed</small><strong id="throwLaunchSpeed">—</strong></div>
-          <div><small>Spin at peak speed</small><strong id="throwLaunchSpin">—</strong></div>
-          <p id="throwPeakTime"></p>
-          <p id="throwComponents"></p>
-          <p id="throwBehavior"></p>
-          <strong id="throwAlignment"></strong>
-          <p id="throwAlignmentChange"></p>
-        </div>
+        <section
+          id="throwDisplay"
+          class="throw-display"
+          hidden
+          aria-labelledby="throwReplayHeading"
+        >
+          <h2 id="throwReplayHeading" tabindex="-1">
+            Your zero-gravity replay
+          </h2>
+          <div class="throw-viewer">
+            <div
+              id="throwScene"
+              role="img"
+              aria-label="Three-dimensional replay of the thrown object and its rotating body axes"
+            ></div>
+            <div class="throw-overlay">
+              <span id="throwSource">Awaiting a throw</span
+              ><span id="throwElapsed">0.0 s · distance 0.00 m</span>
+            </div>
+            <div class="throw-legend">
+              <span class="axis-x">X · right</span
+              ><span class="axis-y">Y · phone top</span
+              ><span class="axis-z">Z · out of screen</span
+              ><span>White · angular momentum</span>
+            </div>
+          </div>
+          <div class="throw-buttons throw-playback">
+            <button id="throwPause" disabled>Pause replay</button
+            ><button id="throwReplay" disabled>Replay throw</button>
+          </div>
+          <div id="throwResults" class="panel throw-results" hidden>
+            <div>
+              <small>Estimated peak launch speed</small
+              ><strong id="throwLaunchSpeed">—</strong>
+            </div>
+            <div>
+              <small>Spin at peak speed</small
+              ><strong id="throwLaunchSpin">—</strong>
+            </div>
+            <p id="throwPeakTime"></p>
+            <p id="throwComponents"></p>
+            <p id="throwBehavior"></p>
+            <strong id="throwAlignment"></strong>
+            <p id="throwAlignmentChange"></p>
+          </div>
+        </section>
+        <p class="throw-explanation">
+          The replay uses the fastest estimated speed in the green window and
+          the rotation and orientation measured at that same instant. It assumes
+          you start at rest. Sensor drift and extra movements affect the
+          estimate. Make one short gesture, then stop. Sensor readings stay in
+          your browser.
+        </p>
+        <p class="throw-explanation">
+          The camera follows the object, and the cyan trail shows its path. With
+          no drag, damping, or active control, it coasts at constant speed and
+          never automatically levels out. Its shape and launch spin determine
+          whether its orientation stays steady, wobbles, or tumbles.
+        </p>
       </section>
-      <p class="throw-explanation">The replay uses the fastest estimated speed in the green window and the rotation and orientation measured at that same instant. It assumes you start at rest. Sensor drift and extra movements affect the estimate. Make one short gesture, then stop. Sensor readings stay in your browser.</p>
-      <p class="throw-explanation">The camera follows the object, and the cyan trail shows its path. With no drag, damping, or active control, it coasts at constant speed and never automatically levels out. Its shape and launch spin determine whether its orientation stays steady, wobbles, or tumbles.</p>
-    </section>
-  </main>
-  <div id="throwCue" class="throw-cue" hidden role="dialog" aria-modal="true" aria-labelledby="throwCueTitle" aria-describedby="throwCueInstruction">
-    <div class="throw-cue-content">
-      <h2 id="throwCueTitle" aria-live="assertive">GET READY</h2>
-      <p id="throwCueCount" class="throw-cue-count">3</p>
-      <p id="throwCueInstruction">Take your stance.</p>
-      <p id="throwCueSpeed"></p>
-      <button id="throwCancel">Cancel throw</button>
+    </main>
+    <div
+      id="throwCue"
+      class="throw-cue"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="throwCueTitle"
+      aria-describedby="throwCueInstruction"
+    >
+      <div class="throw-cue-content">
+        <h2 id="throwCueTitle" aria-live="assertive">GET READY</h2>
+        <p id="throwCueCount" class="throw-cue-count">3</p>
+        <p id="throwCueInstruction">Take your stance.</p>
+        <p id="throwCueSpeed"></p>
+        <button id="throwCancel">Cancel throw</button>
+      </div>
     </div>
-  </div>
-  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js"}}</script>
-  <script type="module" src="mobile-throw.js?v=4"></script>
-</body>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js"
+        }
+      }
+    </script>
+    <script type="module" src="mobile-throw.js?v=4"></script>
+  </body>
 </html>
