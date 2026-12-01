@@ -61,6 +61,7 @@ export class ThrowCapture {
     this.previousOmega = null;
     this.time = null;
     this.samples = 0;
+    this.peak = null;
   }
 
   add(event, time) {
@@ -83,6 +84,11 @@ export class ThrowCapture {
     this.samples++;
     if (Math.hypot(...this.velocity) > 40 || Math.hypot(...omega) > 35) {
       throw new Error('The sensor estimate exceeded the supported range. Recalibrate and use a gentler gesture.');
+    }
+    const speed = Math.hypot(...this.velocity);
+    if (this.peak === null || speed > this.peak.speed) {
+      this.peak = { speed, velocity: this.velocity.slice(), omega: this.omega.slice(),
+        quaternion: this.quaternion.slice(), time };
     }
   }
 }

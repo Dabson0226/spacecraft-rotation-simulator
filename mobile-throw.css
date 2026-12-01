@@ -36,3 +36,21 @@
   .lab-nav { gap: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.throw-setup { max-width: 680px; margin: 24px 0 36px; }
+.throw-setup label { display: block; margin-bottom: 10px; }
+.throw-setup select, .throw-setup button { font-size: 16px; }
+.throw-setup .hint { font-size: 14px; }
+.throw-setup #throwGesture { min-height: 60px; touch-action: manipulation; }
+.throw-display[hidden], .throw-cue[hidden] { display: none; }
+.throw-display { scroll-margin-top: 20px; }
+.throw-capturing { overflow: hidden; }
+.throw-capturing > header, .throw-capturing > main { visibility: hidden; }
+.throw-cue { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; text-align: center; color: white; }
+.throw-cue[data-phase="red"] { background: #aa1326; }
+.throw-cue[data-phase="green"] { background: #087333; }
+.throw-cue-content { max-width: 600px; }
+.throw-cue h2 { font-size: clamp(36px, 9vw, 76px); margin: 0; }
+.throw-cue p { font-size: 20px; line-height: 1.6; }
+.throw-cue .throw-cue-count { font-size: clamp(48px, 14vw, 100px); margin: 16px 0; font-weight: 700; }
+.throw-cue[data-phase="green"] .throw-cue-count { font-size: 24px; }
+.throw-cue button { font-size: 18px; margin-top: 20px; background: #101a2b; min-height: 48px; }

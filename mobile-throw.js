@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/controls/OrbitControls.js';
 import { rk4, rankAxes, energy, angularMomentum } from './physics.js';
-import { ThrowCapture, linearAcceleration, rotationRate, boxInertia, cylinderInertia } from './throw-motion.js?v=2';
+import { boxInertia, cylinderInertia } from './throw-motion.js?v=4';
+import { setupMotionCapture } from './throw-flow.js?v=4';
 
 const $ = id => document.getElementById(id);
 const status = message => { $('throwStatus').textContent = message; };
@@ -27,169 +28,11 @@ function objectGeometry(object) {
   if (object.symmetryAxis === 2) geometry.rotateX(Math.PI / 2);
   return geometry;
 }
-let sensorReady = false;
-let lastSensor = null;
-let calibration = null;
-let bias = null;
-let capture = null;
-let captureStarted = 0;
-let captureTimer;
-let sensorTimer;
-let permissionPending = false;
-let calibrationTimer;
 let simulation;
 let launch = null;
-
-function cancelCapture(message) {
-  capture = null;
-  clearTimeout(captureTimer);
-  $('throwGesture').textContent = 'Hold to wind up · lift thumb to launch';
-  $('throwGesture').classList.remove('recording');
-  if (message) status(message);
-}
-
-function abortCalibration(message) {
-  clearTimeout(calibrationTimer);
-  calibration = null;
-  bias = null;
-  $('throwCalibrate').disabled = !sensorReady;
-  $('throwGesture').disabled = true;
-  status(message);
-}
-
-function receiveMotion(event) {
-  const acceleration = linearAcceleration(event);
-  const gyro = rotationRate(event);
-  if (!acceleration || !gyro) return;
-  const now = performance.now();
-  lastSensor = now;
-  if (!sensorReady) {
-    sensorReady = true;
-    clearTimeout(sensorTimer);
-    $('throwCalibrate').disabled = false;
-    status('Sensors connected. Place the phone still, then tap Calibrate.');
-  }
-  if (calibration) {
-    calibration.samples.push({ acceleration, gyro });
-    if (now - calibration.start >= 1000) {
-      const samples = calibration.samples;
-      if (samples.length < 12) {
-        abortCalibration('Too few sensor samples. Keep this page visible and recalibrate.');
-        return;
-      }
-      const average = field => [0, 1, 2].map(i => samples.reduce((sum, sample) => sum + sample[field][i], 0) / samples.length);
-      const accelerationBias = average('acceleration');
-      const gyroBias = average('gyro');
-      const moving = samples.some(sample => Math.hypot(...sample.gyro) > 0.12 ||
-        Math.hypot(...sample.acceleration.map((value, i) => value - accelerationBias[i])) > 0.5);
-      if (moving || Math.hypot(...accelerationBias) > 1) {
-        abortCalibration('The phone moved during calibration. Set it still and try again.');
-        return;
-      }
-      bias = { acceleration: accelerationBias, gyro: gyroBias };
-      clearTimeout(calibrationTimer);
-      calibration = null;
-      $('throwCalibrate').disabled = false;
-      $('throwGesture').disabled = false;
-      status('Ready. Start still, hold the throw button, wind up, then lift your thumb at virtual release. Keep holding the phone.');
-    }
-  }
-  if (capture) {
-    try {
-      capture.add(event, now);
-      $('throwLive').textContent = `Estimated speed ${Math.hypot(...capture.velocity).toFixed(2)} m/s · spin ${Math.hypot(...capture.omega).toFixed(2)} rad/s`;
-    } catch (error) {
-      cancelCapture(error.message);
-    }
-  }
-}
-
-$('throwEnable').addEventListener('click', async () => {
-  if (permissionPending) return;
-  if (!window.isSecureContext || typeof DeviceMotionEvent === 'undefined') {
-    status('Phone motion requires HTTPS and a browser with motion sensors. You can try the example throw below.');
-    return;
-  }
-  permissionPending = true;
-  $('throwEnable').disabled = true;
-  try {
-    if (typeof DeviceMotionEvent.requestPermission === 'function') {
-      const permission = await DeviceMotionEvent.requestPermission();
-      if (permission !== 'granted') throw new Error('Motion permission was declined. Allow motion in your browser to capture a throw, or try the example.');
-    }
-    window.removeEventListener('devicemotion', receiveMotion);
-    window.addEventListener('devicemotion', receiveMotion);
-    status('Waiting for acceleration and gyroscope readings…');
-    clearTimeout(sensorTimer);
-    sensorTimer = setTimeout(() => {
-      if (lastSensor === null || performance.now() - lastSensor > 1500) {
-        sensorReady = false;
-        $('throwEnable').disabled = false;
-        $('throwCalibrate').disabled = true;
-        status('No complete motion readings arrived. Open this page directly in Safari or Chrome on a phone, or try the example.');
-      }
-    }, 4000);
-  } catch (error) {
-    status(error.message);
-    $('throwEnable').disabled = false;
-  } finally {
-    permissionPending = false;
-  }
-});
-
-$('throwCalibrate').addEventListener('click', () => {
-  cancelCapture();
-  bias = null;
-  calibration = { start: performance.now(), samples: [] };
-  $('throwCalibrate').disabled = true;
-  $('throwGesture').disabled = true;
-  status('Keep the phone completely still for one second…');
-  clearTimeout(calibrationTimer);
-  calibrationTimer = setTimeout(() => {
-    if (calibration) abortCalibration('Calibration timed out. Check motion access, then try again.');
-  }, 2500);
-});
-
-$('throwGesture').addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0 || !bias || calibration || capture) return;
-  if (lastSensor === null || performance.now() - lastSensor > 150) {
-    status('Motion readings stopped. Reconnect sensors and recalibrate.');
-    return;
-  }
-  event.preventDefault();
-  $('throwGesture').setPointerCapture(event.pointerId);
-  capture = new ThrowCapture(bias.acceleration, bias.gyro);
-  captureStarted = performance.now();
-  $('throwGesture').textContent = 'Recording · lift thumb at release';
-  $('throwGesture').classList.add('recording');
-  status('Make a short, gentle throwing gesture. Lift your thumb before braking your hand. Keep hold of the phone.');
-  captureTimer = setTimeout(() => cancelCapture('Capture timed out. Start still and complete the gesture within three seconds.'), 3000);
-});
-
-$('throwGesture').addEventListener('pointerup', event => {
-  if (!capture || !event.isPrimary) return;
-  const result = capture;
-  const duration = (performance.now() - captureStarted) / 1000;
-  cancelCapture();
-  if (result.samples < 8 || duration < 0.15 || performance.now() - result.time > 150) {
-    status('The gesture was too short or sensor readings were interrupted. Try again.');
-    return;
-  }
-  launchThrow({ velocity: result.velocity, omega: result.omega, quaternion: result.quaternion, measured: true });
-});
-$('throwGesture').addEventListener('pointercancel', () => cancelCapture('Gesture cancelled. Hold the button and try again.'));
-$('throwGesture').addEventListener('lostpointercapture', () => {
-  if (capture) cancelCapture('Touch interrupted. Please try again.');
-});
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return;
-  cancelCapture();
-  if (calibration) abortCalibration('Calibration stopped while the page was hidden.');
-  bias = null;
-  $('throwGesture').disabled = true;
-  if (launch) simulation.running = false;
+const flow = setupMotionCapture(launchThrow, () => {
+  if (simulation) simulation.running = false;
   $('throwPause').textContent = 'Resume replay';
-  status('Page paused. Recalibrate before another phone throw.');
 });
 
 function launchThrow(result) {
@@ -199,6 +42,7 @@ function launchThrow(result) {
     status('The 3D view could not start. Check that WebGL is enabled, then reload the page.');
     return;
   }
+  $('throwDisplay').hidden = false;
   launch = { ...result, object: $('throwObject').value };
   simulation.launch(launch);
   $('throwResults').hidden = false;
@@ -208,13 +52,16 @@ function launchThrow(result) {
   $('throwLaunchSpeed').textContent = `${Math.hypot(...result.velocity).toFixed(2)} m/s`;
   $('throwLaunchSpin').textContent = `${Math.hypot(...result.omega).toFixed(2)} rad/s`;
   $('throwComponents').textContent = result.omega.map((value, i) => `${['X', 'Y', 'Z'][i]} ${value.toFixed(2)}`).join(' · ');
-  $('throwSource').textContent = result.measured ? 'Phone sensor estimate' : 'Example throw · simulated input';
+  $('throwSource').textContent = result.measured ? 'Peak-speed phone estimate' : 'Example throw · simulated input';
   $('throwLive').textContent = '';
-  status(result.measured ? 'Virtual release captured. Watch your throw in zero gravity.' : 'Example throw running. Enable phone motion to capture your own.');
+  status(result.measured ? 'Peak speed captured. The replay uses spin and orientation from that same instant.' : 'Example throw running. Enable phone motion to capture your own.');
+  $('throwPeakTime').textContent = result.measured ? 'Peak occurred ' + result.peakTime.toFixed(2) + ' s into the green capture window.' : 'Simulated input for trying the replay.';
+  $('throwDisplay').scrollIntoView({ behavior: 'auto', block: 'start' });
+  $('throwReplayHeading').focus({ preventScroll: true });
 }
 
 $('throwDemo').addEventListener('click', () => {
-  cancelCapture();
+  flow.cancel();
   launchThrow({ velocity: [0.8, 0.25, -0.4], omega: [2, 0.025, 0.025], quaternion: [0, 0, 0, 1], measured: false });
 });
 $('throwPause').addEventListener('click', () => {
